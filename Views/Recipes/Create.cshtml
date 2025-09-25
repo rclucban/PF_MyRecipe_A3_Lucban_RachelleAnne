@@ -1,0 +1,96 @@
+﻿@model MyRecipeApp.Models.Recipe
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h2>Create New Recipe</h2>
+<hr />
+<div class="row">
+    <div class="col-md-10">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <!-- Recipe Name -->
+            <div class="form-group">
+                <label asp-for="Name" class="control-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <!-- Recipe Description -->
+            <div class="form-group">
+                <label asp-for="Description" class="control-label"></label>
+                <textarea asp-for="Description" class="form-control"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <!-- Ingredient Input -->
+            <h4>Add Ingredient</h4>
+            <div class="form-inline mb-3">
+                <input type="text" id="ingredient-name" placeholder="Name" class="form-control mr-2" />
+                <input type="text" id="ingredient-quantity" placeholder="Quantity" class="form-control mr-2" />
+                <button type="button" class="btn btn-secondary" onclick="addIngredient()">Add Ingredient</button>
+            </div>
+
+            <!-- Ingredient Table -->
+            <table class="table table-bordered" id="ingredient-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Quantity</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+
+            <!-- Submit -->
+            <div class="form-group mt-3">
+                <input type="submit" value="Create Recipe" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let ingredientIndex = 0;
+
+        function addIngredient() {
+            const name = document.getElementById('ingredient-name').value.trim();
+            const quantity = document.getElementById('ingredient-quantity').value.trim();
+
+            if (!name || !quantity) {
+                alert("Please enter both name and quantity.");
+                return;
+            }
+
+            // Add to table
+            const tableBody = document.querySelector('#ingredient-table tbody');
+            const row = document.createElement('tr');
+            row.innerHTML = `<td>${name}</td><td>${quantity}</td>`;
+            tableBody.appendChild(row);
+
+            // Add hidden inputs for model binding
+            const form = document.querySelector('form');
+            const nameInput = document.createElement('input');
+            nameInput.type = 'hidden';
+            nameInput.name = `Ingredients[${ingredientIndex}].Name`;
+            nameInput.value = name;
+
+            const quantityInput = document.createElement('input');
+            quantityInput.type = 'hidden';
+            quantityInput.name = `Ingredients[${ingredientIndex}].Quantity`;
+            quantityInput.value = quantity;
+
+            form.appendChild(nameInput);
+            form.appendChild(quantityInput);
+
+            // Clear input fields
+            document.getElementById('ingredient-name').value = '';
+            document.getElementById('ingredient-quantity').value = '';
+
+            ingredientIndex++;
+        }
+    </script>
+}

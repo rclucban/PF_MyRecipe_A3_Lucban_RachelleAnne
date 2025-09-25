@@ -1,0 +1,230 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Recipe App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-8">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6">
+        <h1 class="text-4xl font-bold text-center text-gray-800 mb-6">Aking Mga Recipes</h1>
+
+        <!-- Recipe List Section -->
+        <div id="recipe-list" class="space-y-4">
+            <!-- Recipes will be dynamically added here -->
+        </div>
+
+        <!-- Add Recipe Button -->
+        <div class="text-center mt-8">
+            <button id="add-recipe-btn" class="bg-blue-500 text-white font-semibold py-3 px-6 rounded-full shadow-md hover:bg-blue-600 transition duration-300 transform hover:scale-105">
+                Magdagdag ng Bagong Recipe
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal for Adding/Editing Recipe -->
+    <div id="recipe-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="modal-title" class="text-2xl font-bold text-gray-800">Magdagdag ng Recipe</h2>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-gray-600 text-3xl font-bold">&times;</button>
+            </div>
+            <form id="recipe-form">
+                <div class="mb-4">
+                    <label for="recipe-name" class="block text-sm font-medium text-gray-700">Pangalan ng Recipe</label>
+                    <input type="text" id="recipe-name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 p-2" required>
+                </div>
+                <div class="mb-4">
+                    <label for="recipe-ingredients" class="block text-sm font-medium text-gray-700">Mga Sangkap (isa bawat linya)</label>
+                    <textarea id="recipe-ingredients" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 p-2" required></textarea>
+                </div>
+                <div class="mb-4">
+                    <label for="recipe-description" class="block text-sm font-medium text-gray-700">Mga Hakbang (description)</label>
+                    <textarea id="recipe-description" rows="6" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 p-2" required></textarea>
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="submit" id="submit-form-btn" class="bg-green-500 text-white font-semibold py-2 px-4 rounded-full shadow-md hover:bg-green-600 transition duration-300">
+                        I-save
+                    </button>
+                    <button type="button" id="cancel-form-btn" class="bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-400 transition duration-300">
+                        Kanselahin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Message Box -->
+    <div id="message-box" class="fixed bottom-4 right-4 bg-gray-800 text-white px-4 py-2 rounded-lg shadow-lg hidden">
+        <p id="message-text"></p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const recipeList = document.getElementById('recipe-list');
+            const addRecipeBtn = document.getElementById('add-recipe-btn');
+            const recipeModal = document.getElementById('recipe-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const recipeForm = document.getElementById('recipe-form');
+            const modalTitle = document.getElementById('modal-title');
+            const messageBox = document.getElementById('message-box');
+            const messageText = document.getElementById('message-text');
+
+            let editingRecipeId = null;
+
+            // Simple "in-memory" data storage
+            let recipes = [
+                {
+                    id: 1,
+                    name: 'Adobong Manok',
+                    ingredients: '1 kg manok\n1/2 cup toyo\n1/4 cup suka\n2 cloves bawang',
+                    description: '1. Hiwain ang manok.\n2. I-marinate sa toyo, suka, at bawang.\n3. Lutuin hanggang lumambot ang manok.'
+                },
+                {
+                    id: 2,
+                    name: 'Sinigang na Baboy',
+                    ingredients: '1 kg baboy\n1 pakete sinigang mix\nkamatis\nsibuyas\nlabanos',
+                    description: '1. Pakuluan ang baboy.\n2. Idagdag ang sinigang mix at mga gulay.\n3. Hayaan na kumulo hanggang maluto.'
+                }
+            ];
+
+            function renderRecipes() {
+                recipeList.innerHTML = '';
+                if (recipes.length === 0) {
+                    recipeList.innerHTML = '<p class="text-center text-gray-500">Wala pang naidadagdag na recipes.</p>';
+                } else {
+                    recipes.forEach(recipe => {
+                        const recipeCard = document.createElement('div');
+                        recipeCard.className = 'bg-gray-50 rounded-lg p-6 shadow-sm border border-gray-200 hover:shadow-md transition duration-300';
+                        recipeCard.innerHTML = `
+                            <h3 class="text-xl font-bold text-gray-700">${recipe.name}</h3>
+                            <div class="mt-4 text-gray-600">
+                                <h4 class="font-semibold text-lg">Mga Sangkap:</h4>
+                                <ul class="list-disc list-inside ml-4 mt-1 space-y-1">
+                                    ${recipe.ingredients.split('\n').map(item => `<li>${item}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div class="mt-4 text-gray-600">
+                                <h4 class="font-semibold text-lg">Mga Hakbang:</h4>
+                                <p class="text-sm leading-relaxed">${recipe.description.replace(/\n/g, '<br>')}</p>
+                            </div>
+                            <div class="flex space-x-2 mt-6 justify-end">
+                                <button class="edit-btn bg-yellow-400 text-white font-semibold py-2 px-4 rounded-full hover:bg-yellow-500 transition duration-300" data-id="${recipe.id}">I-edit</button>
+                                <button class="delete-btn bg-red-500 text-white font-semibold py-2 px-4 rounded-full hover:bg-red-600 transition duration-300" data-id="${recipe.id}">Burahin</button>
+                            </div>
+                        `;
+                        recipeList.appendChild(recipeCard);
+                    });
+                }
+            }
+
+            function showMessage(message, duration = 3000) {
+                messageText.textContent = message;
+                messageBox.classList.remove('hidden');
+                setTimeout(() => {
+                    messageBox.classList.add('hidden');
+                }, duration);
+            }
+
+            function openModal(recipe = null) {
+                if (recipe) {
+                    modalTitle.textContent = 'I-edit ang Recipe';
+                    document.getElementById('recipe-name').value = recipe.name;
+                    document.getElementById('recipe-ingredients').value = recipe.ingredients;
+                    document.getElementById('recipe-description').value = recipe.description;
+                    editingRecipeId = recipe.id;
+                } else {
+                    modalTitle.textContent = 'Magdagdag ng Recipe';
+                    recipeForm.reset();
+                    editingRecipeId = null;
+                }
+                recipeModal.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                recipeModal.classList.add('hidden');
+                recipeForm.reset();
+                editingRecipeId = null;
+            }
+
+            addRecipeBtn.addEventListener('click', () => openModal());
+            closeModalBtn.addEventListener('click', () => closeModal());
+            document.getElementById('cancel-form-btn').addEventListener('click', () => closeModal());
+
+            recipeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const name = document.getElementById('recipe-name').value;
+                const ingredients = document.getElementById('recipe-ingredients').value;
+                const description = document.getElementById('recipe-description').value;
+
+                if (editingRecipeId !== null) {
+                    // Update existing recipe
+                    const index = recipes.findIndex(r => r.id === editingRecipeId);
+                    if (index !== -1) {
+                        recipes[index].name = name;
+                        recipes[index].ingredients = ingredients;
+                        recipes[index].description = description;
+                        showMessage('Recipe na-update na!');
+                    }
+                } else {
+                    // Add new recipe
+                    const newRecipe = {
+                        id: recipes.length > 0 ? Math.max(...recipes.map(r => r.id)) + 1 : 1,
+                        name,
+                        ingredients,
+                        description
+                    };
+                    recipes.push(newRecipe);
+                    showMessage('Bagong recipe naidagdag na!');
+                }
+
+                closeModal();
+                renderRecipes();
+            });
+
+            recipeList.addEventListener('click', (e) => {
+                const target = e.target;
+                const id = parseInt(target.dataset.id);
+
+                if (target.classList.contains('edit-btn')) {
+                    const recipeToEdit = recipes.find(r => r.id === id);
+                    if (recipeToEdit) {
+                        openModal(recipeToEdit);
+                    }
+                } else if (target.classList.contains('delete-btn')) {
+                    if (confirm('Sigurado ka bang buburahin ang recipe na ito?')) {
+                        recipes = recipes.filter(r => r.id !== id);
+                        renderRecipes();
+                        showMessage('Recipe nabura na.');
+                    }
+                }
+            });
+
+            // Initial render
+            renderRecipes();
+        });
+    </script>
+
+</body>
+</html>
